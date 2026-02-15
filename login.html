@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - MTI UINJKT</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body.login-page {
+            background-color: var(--bg-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            background: var(--white);
+            width: 400px;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .login-logo {
+            width: 80px;
+            height: 80px;
+            background: var(--primary-blue);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin: 0 auto 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        select.form-control {
+            background-color: white;
+            cursor: pointer;
+        }
+        .login-footer {
+            margin-top: 25px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body class="login-page">
+
+    <div class="login-card">
+        <div class="login-logo">
+            <i class="fas fa-university"></i>
+        </div>
+        <h2 style="color: var(--primary-blue); margin-bottom: 5px;">MTI UINJKT</h2>
+        <p style="color: var(--text-muted); margin-bottom: 30px;">UIN Syarif Hidayatullah Jakarta</p>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label>Login Sebagai</label>
+                <select id="roleSelect" class="form-control">
+                    <option value="mahasiswa">Mahasiswa</option>
+                    <option value="dosen">Dosen</option>
+                    <option value="admin">Admin Prodi</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>ID Pengguna (NIM/NIP)</label>
+                <input type="text" class="form-control" placeholder="Masukkan ID anda" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">Masuk Sistem</button>
+        </form>
+
+        <div class="login-footer">
+            &copy; 2025 Program Studi MTI UIN Jakarta
+        </div>
+    </div>
+
+    <script>
+        function handleLogin(e) {
+            e.preventDefault(); // Mencegah reload halaman
+            const role = document.getElementById('roleSelect').value;
+            
+            // Redirect sesuai role
+            if(role === 'mahasiswa') {
+                window.location.href = 'dashboard_mahasiswa.html';
+            } else if (role === 'dosen') {
+                window.location.href = 'dashboard_dosen.html';
+            } else if (role === 'admin') {
+                window.location.href = 'dashboard_admin.html';
+            }
+        }
+    </script>
+
+</body>
+</html>

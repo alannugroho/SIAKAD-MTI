@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal Kuliah & Kegiatan - MTI UINJKT</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* CSS Tambahan Khusus Halaman Ini */
+        .calendar-container {
+            display: flex;
+            gap: 30px;
+            height: 100%;
+            position: relative;
+        }
+        .calendar-main {
+            flex: 2;
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            display: flex;
+            flex-direction: column;
+        }
+        .event-sidebar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+        
+        /* Header Kalender */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .calendar-header h3 {
+            font-size: 1.5rem;
+            color: var(--primary-blue);
+            margin: 0;
+        }
+        .nav-btn {
+            background: #f0f0f0;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            color: var(--text-dark);
+        }
+        .nav-btn:hover {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        /* Grid Hari & Tanggal */
+        .weekdays-grid, .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+        .weekdays-grid { text-align: center; margin-bottom: 10px; }
+        .days-grid { flex-grow: 1; }
+        
+        .day-name { font-weight: 600; color: var(--text-muted); font-size: 0.9rem; }
+        
+        .day-cell {
+            min-height: 80px;
+            border: 1px solid #f0f0f0;
+            border-radius: 8px;
+            padding: 8px;
+            transition: 0.2s;
+            cursor: pointer;
+            background: white;
+        }
+        .day-cell:hover { border-color: var(--secondary-blue); background-color: #F5F9FF; }
+        .day-cell.inactive { color: #ccc; background-color: #fbfbfb; pointer-events: none; }
+        .day-cell.today { background-color: #EBF5FB; border: 1px solid var(--primary-blue); }
+        .day-number { font-weight: 600; font-size: 0.9rem; color: var(--text-dark); display: block; margin-bottom: 4px; }
+        .today .day-number { color: var(--primary-blue); }
+
+        /* Marker Kegiatan */
+        .event-marker {
+            font-size: 0.65rem;
+            padding: 2px 5px;
+            border-radius: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+            margin-bottom: 2px;
+            font-weight: 500;
+        }
+        .evt-kuliah { background: #E3F2FD; color: #1565C0; border-left: 2px solid #1565C0; }
+        .evt-sidang { background: #FFF3E0; color: #E65100; border-left: 2px solid #E65100; }
+        .evt-libur  { background: #FFEBEE; color: #C62828; border-left: 2px solid #C62828; }
+        .evt-umum   { background: #E8F5E9; color: #2E7D32; border-left: 2px solid #2E7D32; }
+
+        /* Sidebar Item */
+        .schedule-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 5px solid var(--primary-blue);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            position: relative;
+        }
+
+        /* --- FITUR KHUSUS HAK AKSES --- */
+        
+        /* Tombol Download (Untuk Mahasiswa) */
+        .btn-download {
+            background: var(--white);
+            border: 1px solid var(--primary-blue);
+            color: var(--primary-blue);
+            width: 100%;
+            margin-bottom: 20px;
+            display: none; /* Default hidden */
+        }
+        .btn-download:hover { background: #EBF5FB; }
+
+        /* Tombol Tambah (Untuk Admin/Dosen) */
+        .fab-add {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background-color: var(--primary-blue);
+            color: white;
+            border-radius: 50%;
+            display: none; /* Default hidden, muncul via JS */
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            cursor: pointer;
+            border: none;
+            transition: transform 0.2s;
+            z-index: 10;
+        }
+        .fab-add:hover { transform: scale(1.1); background-color: var(--secondary-blue); }
+
+        /* Modal Tambah Kegiatan */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .modal-header { font-size: 1.2rem; font-weight: 700; color: var(--primary-blue); margin-bottom: 20px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="container-full">
+        <nav class="sidebar">
+            <div class="brand">
+                <div class="brand-icon"><i class="fas fa-graduation-cap"></i></div>
+                <div class="brand-text">
+                    <h1>MTI UINJKT</h1>
+                    <span>UIN Jakarta</span>
+                </div>
+            </div>
+            <div class="menu">
+                <div class="menu-category">Menu Utama</div>
+                <a href="javascript:history.back()" class="nav-link"><i class="fas fa-arrow-left"></i> Kembali</a>
+                <a href="#" class="nav-link active"><i class="fas fa-calendar-alt"></i> Kalender Akademik</a>
+                <a href="login.html" class="nav-link" style="margin-top:auto;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <header>
+                <div class="page-title">
+                    <h2>Jadwal Kegiatan</h2>
+                    <span id="role-display-badge" class="badge badge-blue" style="margin-top:5px;">User Mode</span>
+                </div>
+                <div class="user-profile">
+                    <div style="text-align: right;">
+                        <div id="user-name-display" style="font-weight: 600;">Pengguna</div>
+                        <div style="font-size: 0.8rem; color: #777;">SIAKAD v1.0</div>
+                    </div>
+                    <div class="avatar"><i class="fas fa-user"></i></div>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <div class="calendar-container">
+                    
+                    <div class="calendar-main">
+                        <div class="calendar-header">
+                            <h3 id="current-month-year">Desember 2025</h3>
+                            <div>
+                                <button class="nav-btn" id="prev-month"><i class="fas fa-chevron-left"></i></button>
+                                <button class="nav-btn" id="next-month"><i class="fas fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                        
+                        <div class="weekdays-grid">
+                            <div class="day-name">Min</div><div class="day-name">Sen</div><div class="day-name">Sel</div>
+                            <div class="day-name">Rab</div><div class="day-name">Kam</div><div class="day-name">Jum</div><div class="day-name">Sab</div>
+                        </div>
+
+                        <div class="days-grid" id="days-container"></div>
+                        
+                        <button class="fab-add" id="btn-add-event" onclick="openModal()">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+
+                    <div class="event-sidebar">
+                        <button class="btn btn-download" id="btn-download-pdf" onclick="alert('Mengunduh Jadwal dalam format PDF...')">
+                            <i class="fas fa-file-pdf"></i> Download Jadwal Saya
+                        </button>
+
+                        <h3 style="font-size: 1.1rem; color: var(--text-dark);">Detail Kegiatan</h3>
+                        <div id="selected-date-info" style="margin-bottom:10px; font-weight:bold; color:var(--primary-blue);">
+                            Pilih tanggal untuk melihat detail
+                        </div>
+
+                        <div id="event-list-container">
+                            <div style="color: #777; font-style: italic;">Klik tanggal di kalender.</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="addEventModal">
+        <div class="modal-card">
+            <div class="modal-header">Tambah Kegiatan Baru</div>
+            <form id="addEventForm" onsubmit="saveEvent(event)">
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px; font-weight:500;">Tanggal</label>
+                    <input type="date" id="eventDate" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;" required>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px; font-weight:500;">Judul Kegiatan/Matkul</label>
+                    <input type="text" id="eventTitle" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;" placeholder="Contoh: Sidang Tesis" required>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px; font-weight:500;">Waktu</label>
+                    <input type="time" id="eventTime" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;" required>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px; font-weight:500;">Tipe Kegiatan</label>
+                    <select id="eventType" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="evt-kuliah">Perkuliahan</option>
+                        <option value="evt-sidang">Sidang/Seminar</option>
+                        <option value="evt-umum">Umum/Rapat</option>
+                        <option value="evt-libur">Libur</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" onclick="closeModal()" style="background:#eee; color:#333;">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CEK HAK AKSES (Simulasi) ---
+        // Di aplikasi nyata, ini dari session server. Disini kita ambil dari localStorage login.html
+        // Jika tidak ada (langsung buka file), default ke 'mahasiswa'
+        const userRole = localStorage.getItem('roleSelect') || 'mahasiswa'; // mahasiswa, dosen, admin
+        
+        // Setup Tampilan Berdasarkan Role
+        const roleBadge = document.getElementById('role-display-badge');
+        const btnAdd = document.getElementById('btn-add-event');
+        const btnDownload = document.getElementById('btn-download-pdf');
+        const userNameDisplay = document.getElementById('user-name-display');
+
+        // Tampilkan Role di Header
+        roleBadge.innerText = userRole.toUpperCase();
+        if(userRole === 'mahasiswa') {
+            userNameDisplay.innerText = "Mahasiswa MTI";
+            btnDownload.style.display = "block"; // Mahasiswa bisa download
+            btnAdd.style.display = "none";       // Mahasiswa TIDAK bisa nambah
+        } else {
+            // Admin & Dosen
+            userNameDisplay.innerText = userRole === 'admin' ? "Administrator" : "Dosen Pengampu";
+            btnDownload.style.display = "none";  // Admin/Dosen fokus kelola
+            btnAdd.style.display = "flex";       // Admin/Dosen BISA nambah
+        }
+
+        // --- 2. LOGIKA KALENDER ---
+        const daysContainer = document.getElementById("days-container");
+        const monthYearText = document.getElementById("current-month-year");
+        const prevBtn = document.getElementById("prev-month");
+        const nextBtn = document.getElementById("next-month");
+        const eventListContainer = document.getElementById("event-list-container");
+        const selectedDateInfo = document.getElementById("selected-date-info");
+
+        let currentDate = new Date();
+        let currMonth = currentDate.getMonth();
+        let currYear = currentDate.getFullYear();
+        const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+        // Data Dummy Awal
+        let eventsData = {
+            "2-11-2025": [{ title: "IT Governance", type: "evt-kuliah", time: "18:30" }],
+            "4-11-2025": [{ title: "Metodologi Riset", type: "evt-kuliah", time: "19:00" }],
+            "11-11-2025": [
+                { title: "Metodologi Riset", type: "evt-kuliah", time: "19:00" },
+                { title: "Sidang Proposal", type: "evt-sidang", time: "09:00" }
+            ]
+        };
+
+        function renderCalendar() {
+            daysContainer.innerHTML = "";
+            monthYearText.innerText = `${monthNames[currMonth]} ${currYear}`;
+            
+            const firstDayOfMonth = new Date(currYear, currMonth, 1).getDay();
+            const lastDateOfMonth = new Date(currYear, currMonth + 1, 0).getDate();
+            const lastDateOfLastMonth = new Date(currYear, currMonth, 0).getDate();
+
+            for (let i = firstDayOfMonth; i > 0; i--) {
+                const div = document.createElement("div");
+                div.classList.add("day-cell", "inactive");
+                div.innerHTML = `<span class="day-number">${lastDateOfLastMonth - i + 1}</span>`;
+                daysContainer.appendChild(div);
+            }
+
+            for (let i = 1; i <= lastDateOfMonth; i++) {
+                const dayKey = `${i}-${currMonth}-${currYear}`;
+                const isToday = i === currentDate.getDate() && currMonth === currentDate.getMonth() && currYear === currentDate.getFullYear();
+                
+                const div = document.createElement("div");
+                div.classList.add("day-cell");
+                if (isToday) div.classList.add("today");
+
+                let eventHtml = "";
+                if (eventsData[dayKey]) {
+                    eventsData[dayKey].forEach(evt => {
+                        eventHtml += `<span class="event-marker ${evt.type}">${evt.time} ${evt.title}</span>`;
+                    });
+                }
+                div.innerHTML = `<span class="day-number">${i}</span>${eventHtml}`;
+                div.addEventListener("click", () => showEventDetails(i, currMonth, currYear));
+                daysContainer.appendChild(div);
+            }
+        }
+
+        function showEventDetails(date, month, year) {
+            const dayKey = `${date}-${month}-${year}`;
+            const events = eventsData[dayKey];
+            selectedDateInfo.innerText = `Kegiatan Tanggal ${date} ${monthNames[month]} ${year}`;
+            eventListContainer.innerHTML = "";
+
+            if (events && events.length > 0) {
+                events.forEach(evt => {
+                    const card = document.createElement("div");
+                    card.className = "schedule-card";
+                    card.style.marginBottom = "15px";
+                    if(evt.type === 'evt-sidang') card.style.borderLeftColor = "#E65100";
+                    if(evt.type === 'evt-libur') card.style.borderLeftColor = "#C62828";
+                    
+                    // Jika Admin/Dosen, tambahkan tombol edit (visual saja)
+                    let editBtn = '';
+                    if(userRole !== 'mahasiswa') {
+                        editBtn = `<div style="text-align:right; margin-top:5px;"><a href="#" style="font-size:0.8rem; color:var(--primary-blue);">Edit</a></div>`;
+                    }
+
+                    card.innerHTML = `
+                        <h4 style="margin: 0 0 5px 0; color: var(--primary-blue);">${evt.title}</h4>
+                        <div style="font-size: 0.9rem; margin-bottom: 5px;"><i class="fas fa-clock"></i> ${evt.time} WIB</div>
+                        <div style="font-size: 0.9rem;"><i class="fas fa-map-marker-alt"></i> Kampus MTI</div>
+                        ${editBtn}
+                    `;
+                    eventListContainer.appendChild(card);
+                });
+            } else {
+                eventListContainer.innerHTML = `<div style="color: #777;">Tidak ada kegiatan.</div>`;
+            }
+        }
+
+        // --- 3. FUNGSI MODAL & TAMBAH DATA (Admin/Dosen) ---
+        const modal = document.getElementById('addEventModal');
+        
+        function openModal() { modal.style.display = 'flex'; }
+        function closeModal() { modal.style.display = 'none'; }
+        
+        // Tutup modal jika klik di luar
+        window.onclick = function(event) {
+            if (event.target == modal) closeModal();
+        }
+
+        function saveEvent(e) {
+            e.preventDefault();
+            // Ambil value dari form
+            const dateVal = new Date(document.getElementById('eventDate').value);
+            const titleVal = document.getElementById('eventTitle').value;
+            const timeVal = document.getElementById('eventTime').value;
+            const typeVal = document.getElementById('eventType').value;
+
+            // Generate key untuk object eventsData (format: d-m-yyyy)
+            // Note: getMonth() return 0-11, sesuai format key kita
+            const key = `${dateVal.getDate()}-${dateVal.getMonth()}-${dateVal.getFullYear()}`;
+
+            // Buat object event baru
+            const newEvent = { title: titleVal, type: typeVal, time: timeVal };
+
+            // Masukkan ke data
+            if(!eventsData[key]) {
+                eventsData[key] = [];
+            }
+            eventsData[key].push(newEvent);
+
+            // Render ulang & tutup
+            renderCalendar();
+            closeModal();
+            
+            // Trigger klik di tanggal tersebut agar sidebar update
+            showEventDetails(dateVal.getDate(), dateVal.getMonth(), dateVal.getFullYear());
+            
+            alert("Kegiatan berhasil ditambahkan!");
+        }
+
+        prevBtn.addEventListener("click", () => {
+            currMonth--;
+            if (currMonth < 0) { currMonth = 11; currYear--; }
+            renderCalendar();
+        });
+        nextBtn.addEventListener("click", () => {
+            currMonth++;
+            if (currMonth > 11) { currMonth = 0; currYear++; }
+            renderCalendar();
+        });
+
+        // Init
+        renderCalendar();
+
+    </script>
+</body>
+</html>

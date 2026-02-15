@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Data Dosen - Admin SIAKAD</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Gaya sama seperti Mahasiswa */
+        .table-responsive { width: 100%; overflow-x: auto; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        .data-table th { background: #f8f9fa; color: var(--text-muted); font-weight: 600; font-size: 0.9rem; }
+        .action-btn { padding: 6px 10px; border-radius: 6px; border: none; cursor: pointer; margin-right: 5px; font-size: 0.8rem; }
+        .btn-edit { background: #E3F2FD; color: #1565C0; }
+        .btn-delete { background: #FFEBEE; color: #C62828; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 999; }
+        .modal-card { background: white; padding: 30px; border-radius: 12px; width: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <div class="container-full">
+        <nav class="sidebar">
+            <div class="brand">
+                <div class="brand-icon"><i class="fas fa-user-cog"></i></div>
+                <div class="brand-text"><h1>SIAKAD MTI</h1><span>Administrator</span></div>
+            </div>
+            <div class="menu">
+                <div class="menu-category">Master Data</div>
+                <a href="dashboard_admin.html" class="nav-link"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="data_mahasiswa.html" class="nav-link"><i class="fas fa-users"></i> Data Mahasiswa</a>
+                <a href="data_dosen.html" class="nav-link active"><i class="fas fa-user-tie"></i> Data Dosen</a>
+                <a href="login.html" class="nav-link" style="margin-top:auto;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <header>
+                <div class="page-title"><h2>Data Dosen & Pengajar</h2></div>
+                <div class="user-profile">
+                    <div style="text-align: right;"><div style="font-weight: 600;">Admin Prodi</div></div>
+                    <div class="avatar">AD</div>
+                </div>
+            </header>
+            
+            <div class="content-body">
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <h3>Daftar Dosen Tetap</h3>
+                        <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Tambah Dosen</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>NIP / NIDN</th>
+                                    <th>Nama Dosen</th>
+                                    <th>Bidang Keahlian</th>
+                                    <th>Jabatan</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dosenTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="dosenModal">
+        <div class="modal-card">
+            <h3 id="modalTitle" style="margin-bottom:20px; color:var(--primary-blue);">Tambah Dosen</h3>
+            <form id="dosenForm" onsubmit="saveDosen(event)">
+                <input type="hidden" id="dosenId">
+                
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px;">NIP / NIDN</label>
+                    <input type="text" id="nip" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;" required>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px;">Nama Lengkap & Gelar</label>
+                    <input type="text" id="nama" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;" required>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px;">Bidang Keahlian</label>
+                    <input type="text" id="keahlian" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;" placeholder="Contoh: AI, Enterprise..." required>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px;">Jabatan Akademik</label>
+                    <select id="jabatan" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="Lektor">Lektor</option>
+                        <option value="Lektor Kepala">Lektor Kepala</option>
+                        <option value="Guru Besar">Guru Besar (Profesor)</option>
+                    </select>
+                </div>
+                
+                <div style="text-align:right; margin-top:20px;">
+                    <button type="button" class="btn" style="background:#eee;" onclick="closeModal()">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let dataDosen = [
+            { id: 1, nip: "198201012005011001", nama: "Dr. Budi Santoso, M.Kom", keahlian: "Software Engineering", jabatan: "Lektor Kepala" },
+            { id: 2, nip: "197505052000122001", nama: "Prof. Dr. Lily Surayya", keahlian: "Enterprise Architecture", jabatan: "Guru Besar" },
+            { id: 3, nip: "199002022019031002", nama: "H. Tubagus, Ph.D", keahlian: "Cyber Security", jabatan: "Lektor" }
+        ];
+
+        const tbody = document.getElementById('dosenTableBody');
+        const modal = document.getElementById('dosenModal');
+
+        function renderTable() {
+            tbody.innerHTML = '';
+            dataDosen.forEach(dsn => {
+                let row = `<tr>
+                    <td>${dsn.nip}</td>
+                    <td><b>${dsn.nama}</b></td>
+                    <td>${dsn.keahlian}</td>
+                    <td>${dsn.jabatan}</td>
+                    <td>
+                        <button class="action-btn btn-edit" onclick="editDosen(${dsn.id})"><i class="fas fa-edit"></i> Edit</button>
+                        <button class="action-btn btn-delete" onclick="deleteDosen(${dsn.id})"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function openModal() {
+            document.getElementById('dosenForm').reset();
+            document.getElementById('dosenId').value = '';
+            document.getElementById('modalTitle').innerText = "Tambah Dosen";
+            modal.style.display = 'flex';
+        }
+
+        function editDosen(id) {
+            const dosen = dataDosen.find(u => u.id === id);
+            if(dosen) {
+                document.getElementById('dosenId').value = dosen.id;
+                document.getElementById('nip').value = dosen.nip;
+                document.getElementById('nama').value = dosen.nama;
+                document.getElementById('keahlian').value = dosen.keahlian;
+                document.getElementById('jabatan').value = dosen.jabatan;
+                document.getElementById('modalTitle').innerText = "Edit Data Dosen";
+                modal.style.display = 'flex';
+            }
+        }
+
+        function closeModal() { modal.style.display = 'none'; }
+
+        function saveDosen(e) {
+            e.preventDefault();
+            const id = document.getElementById('dosenId').value;
+            const nip = document.getElementById('nip').value;
+            const nama = document.getElementById('nama').value;
+            const keahlian = document.getElementById('keahlian').value;
+            const jabatan = document.getElementById('jabatan').value;
+
+            if(id) {
+                const index = dataDosen.findIndex(u => u.id == id);
+                dataDosen[index] = { id: parseInt(id), nip, nama, keahlian, jabatan };
+            } else {
+                const newId = dataDosen.length + 1;
+                dataDosen.push({ id: newId, nip, nama, keahlian, jabatan });
+            }
+            renderTable();
+            closeModal();
+            alert("Data dosen berhasil diperbarui!");
+        }
+
+        function deleteDosen(id) {
+            if(confirm("Hapus data dosen ini?")) {
+                dataDosen = dataDosen.filter(u => u.id !== id);
+                renderTable();
+            }
+        }
+
+        localStorage.setItem('roleSelect', 'admin');
+        renderTable();
+    </script>
+</body>
+</html>

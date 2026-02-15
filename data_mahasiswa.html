@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Data Mahasiswa - Admin SIAKAD</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Gaya Khusus Tabel & Modal */
+        .table-responsive { width: 100%; overflow-x: auto; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        .data-table th { background: #f8f9fa; color: var(--text-muted); font-weight: 600; font-size: 0.9rem; }
+        .action-btn { padding: 6px 10px; border-radius: 6px; border: none; cursor: pointer; margin-right: 5px; font-size: 0.8rem; }
+        .btn-edit { background: #E3F2FD; color: #1565C0; }
+        .btn-delete { background: #FFEBEE; color: #C62828; }
+        
+        /* Modal Style */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 999; }
+        .modal-card { background: white; padding: 30px; border-radius: 12px; width: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <div class="container-full">
+        <nav class="sidebar">
+            <div class="brand">
+                <div class="brand-icon"><i class="fas fa-user-cog"></i></div>
+                <div class="brand-text"><h1>SIAKAD MTI</h1><span>Administrator</span></div>
+            </div>
+            <div class="menu">
+                <div class="menu-category">Master Data</div>
+                <a href="dashboard_admin.html" class="nav-link"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="data_mahasiswa.html" class="nav-link active"><i class="fas fa-users"></i> Data Mahasiswa</a>
+                <a href="data_dosen.html" class="nav-link"><i class="fas fa-user-tie"></i> Data Dosen</a>
+                <a href="login.html" class="nav-link" style="margin-top:auto;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <header>
+                <div class="page-title"><h2>Data Mahasiswa MTI</h2></div>
+                <div class="user-profile">
+                    <div style="text-align: right;"><div style="font-weight: 600;">Admin Prodi</div></div>
+                    <div class="avatar">AD</div>
+                </div>
+            </header>
+            
+            <div class="content-body">
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <h3>Daftar Mahasiswa Aktif</h3>
+                        <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> Tambah Mahasiswa</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>NIM</th>
+                                    <th>Nama Lengkap</th>
+                                    <th>Angkatan</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mahasiswaTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="userModal">
+        <div class="modal-card">
+            <h3 id="modalTitle" style="margin-bottom:20px; color:var(--primary-blue);">Tambah Mahasiswa</h3>
+            <form id="userForm" onsubmit="saveUser(event)">
+                <input type="hidden" id="userId"> <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px;">NIM</label>
+                    <input type="text" id="nim" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;" required>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px;">Nama Lengkap</label>
+                    <input type="text" id="nama" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;" required>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px;">Angkatan</label>
+                    <select id="angkatan" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="2024">2024</option>
+                        <option value="2025">2025</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:5px;">Status</label>
+                    <select id="status" class="form-control" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="Aktif">Aktif</option>
+                        <option value="Cuti">Cuti</option>
+                        <option value="Lulus">Lulus</option>
+                    </select>
+                </div>
+                
+                <div style="text-align:right; margin-top:20px;">
+                    <button type="button" class="btn" style="background:#eee;" onclick="closeModal()">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Simulasi Database
+        let dataMahasiswa = [
+            { id: 1, nim: "1122093001", nama: "Alan Muhammad Nugroho", angkatan: "2024", status: "Aktif" },
+            { id: 2, nim: "1122093002", nama: "Asyraf Faiz Kamil", angkatan: "2024", status: "Aktif" },
+            { id: 3, nim: "1122093003", nama: "Fajar Yudha Baskara", angkatan: "2025", status: "Cuti" }
+        ];
+
+        const tbody = document.getElementById('mahasiswaTableBody');
+        const modal = document.getElementById('userModal');
+
+        // Render Tabel
+        function renderTable() {
+            tbody.innerHTML = '';
+            dataMahasiswa.forEach(mhs => {
+                let statusColor = mhs.status === 'Aktif' ? 'green' : (mhs.status === 'Cuti' ? 'orange' : 'blue');
+                
+                let row = `<tr>
+                    <td>${mhs.nim}</td>
+                    <td><b>${mhs.nama}</b></td>
+                    <td>${mhs.angkatan}</td>
+                    <td><span class="badge" style="color:${statusColor}; background:#eee;">${mhs.status}</span></td>
+                    <td>
+                        <button class="action-btn btn-edit" onclick="editUser(${mhs.id})"><i class="fas fa-edit"></i> Edit</button>
+                        <button class="action-btn btn-delete" onclick="deleteUser(${mhs.id})"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // Buka Modal Tambah
+        function openModal() {
+            document.getElementById('userForm').reset();
+            document.getElementById('userId').value = '';
+            document.getElementById('modalTitle').innerText = "Tambah Mahasiswa";
+            modal.style.display = 'flex';
+        }
+
+        // Buka Modal Edit
+        function editUser(id) {
+            const user = dataMahasiswa.find(u => u.id === id);
+            if(user) {
+                document.getElementById('userId').value = user.id;
+                document.getElementById('nim').value = user.nim;
+                document.getElementById('nama').value = user.nama;
+                document.getElementById('angkatan').value = user.angkatan;
+                document.getElementById('status').value = user.status;
+                
+                document.getElementById('modalTitle').innerText = "Edit Data Mahasiswa";
+                modal.style.display = 'flex';
+            }
+        }
+
+        function closeModal() { modal.style.display = 'none'; }
+
+        // Simpan Data (Create / Update)
+        function saveUser(e) {
+            e.preventDefault();
+            const id = document.getElementById('userId').value;
+            const nim = document.getElementById('nim').value;
+            const nama = document.getElementById('nama').value;
+            const angkatan = document.getElementById('angkatan').value;
+            const status = document.getElementById('status').value;
+
+            if(id) {
+                // Logic Update
+                const index = dataMahasiswa.findIndex(u => u.id == id);
+                dataMahasiswa[index] = { id: parseInt(id), nim, nama, angkatan, status };
+            } else {
+                // Logic Create
+                const newId = dataMahasiswa.length + 1;
+                dataMahasiswa.push({ id: newId, nim, nama, angkatan, status });
+            }
+
+            renderTable();
+            closeModal();
+            alert("Data berhasil disimpan!");
+        }
+
+        function deleteUser(id) {
+            if(confirm("Yakin ingin menghapus data ini?")) {
+                dataMahasiswa = dataMahasiswa.filter(u => u.id !== id);
+                renderTable();
+            }
+        }
+
+        // Init
+        localStorage.setItem('roleSelect', 'admin');
+        renderTable();
+    </script>
+</body>
+</html>
